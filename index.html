@@ -65,7 +65,7 @@ h2{text-wrap:balance;word-break:auto-phrase}.res ul{padding:0;list-style:none;ma
   <fieldset class="cks" id="range"></fieldset>
   
   <div class="set">
-   <label>場に出す札<select id="fld"><option value="0">全部ならべる</option><option value="6">6枚ずつ</option><option value="12" selected>12枚ずつ</option><option value="20">20枚ずつ</option></select></label>
+   <label>場に出す札<select id="fld"><option value="auto" selected>画面いっぱい</option><option value="0">全部ならべる</option><option value="6">6枚ずつ</option><option value="12">12枚ずつ</option><option value="20">20枚ずつ</option></select></label>
    <label>相手<select id="foe"><option value="0">ひとりで練習</option><option value="7" selected>CPU よわい</option><option value="4.5">CPU ふつう</option><option value="2.6">CPU つよい</option></select></label>
   </div>
   <button class="go big" id="start">はじめる</button><p class="rule">お手つきは2秒お休み。同じ札で2回まちがえると、その札は取れないよ。なかなか取れないときは、7秒でヒント、12秒から答えが1文字ずつ出るよ。</p><p id="best"></p>
@@ -97,7 +97,7 @@ h2{text-wrap:balance;word-break:auto-phrase}.res ul{padding:0;list-style:none;ma
  <div class="pan" id="mlob" hidden>
   <div style="text-align:center;font-weight:700">部屋番号</div><div id="code2"></div><button class="go" id="inv">招待リンクをコピー</button><p id="invt" style="overflow-wrap:anywhere;font-size:14px;text-align:center"></p>
   <strong id="mh"></strong><ul class="pls" id="mpl"></ul>
-  <div id="mset"><fieldset class="cks" id="mr"></fieldset><label>場に出す札<select id="mf"><option value="0">全部ならべる</option><option value="6">6枚ずつ</option><option value="12" selected>12枚ずつ</option><option value="20">20枚ずつ</option></select></label>
+  <div id="mset"><fieldset class="cks" id="mr"></fieldset><label>場に出す札<select id="mf"><option value="auto" selected>画面いっぱい</option><option value="0">全部ならべる</option><option value="6">6枚ずつ</option><option value="12">12枚ずつ</option><option value="20">20枚ずつ</option></select></label>
   <button class="go" id="mgo">みんなで始める</button></div>
   <p id="mw">部屋を作った人が始めるのを待ってるよ。</p><button class="sub" id="mlv">部屋を出る</button>
  </div>
@@ -141,6 +141,9 @@ const AL='アライアンスレイド',CH='キャラ名（かんたん）',DG=E.
 const OFF=[];
 const boxes=id=>[...$(id).querySelectorAll('input[value]:not(:disabled)')],sel=id=>boxes(id).filter(b=>b.checked).map(b=>b.value),hd=id=>$(id+'-h').checked;
 const pool=id=>{const e=sel(id),h=hd(id);return D.filter(d=>e.includes(d.e)&&(h||!d.n.includes('(Hard)')))};
+/* 画面に収まる枚数。列数や余白は .playing のCSSと合わせる */
+const cap=()=>{const W=Math.min(document.documentElement.clientWidth,1100)-16,pc=innerWidth>=620,n=pc?5:3,g=pc?8:5,fs=pc?15:13,w=(W-g*(n-1))/n,row=(w-6)/3+3+fs*1.2*(pc?1.2:1.7)+6+g;return Math.max(6,Math.min(40,Math.floor((innerHeight-148)/row)*n))};
+const fv=id=>$(id).value==='auto'?cap():+$(id).value;
 /* 場の札：L=配る順、o=読む順、f=場の枚数。k番目が取られた場所に L[f+k] が入る */
 function deck(ids,f){const L=mix(ids),F=f&&f<L.length?f:L.length,fl=L.slice(0,F),o=[];let n=F;while(o.length<L.length){const live=fl.map((x,i)=>x==null?-1:i).filter(i=>i>=0),i=live[Math.random()*live.length|0];o.push(fl[i]);fl[i]=n<L.length?L[n++]:null}return{L,o,f:F}}
 /* ヒント：7秒でバージョン、12秒から2秒ごとに答えを1文字ずつ */
@@ -161,12 +164,12 @@ function mkBoxes(id,on,fn){
 const store={get(){try{return JSON.parse(localStorage.getItem('karuta')||'{}')}catch{return{}}},set(v){try{localStorage.setItem('karuta',JSON.stringify(v))}catch{}}};
 let G=null,timers=[];
 const clear=()=>{timers.forEach(clearTimeout);timers=[]},later=(f,s)=>timers.push(setTimeout(f,s*1000));
-const key=()=>{const e=sel('range'),dg=DG.every(x=>e.includes(x)),r=dg&&e.length===DG.length?'all':dg&&e.length===DG.length+1&&e.includes(AL)?'mix':e.join('+');const f=+$('fld').value;return[r,999,$('foe').value,hd('range')].join('/')+(f&&f<pool('range').length?'/'+f:'')};
+const key=()=>{const e=sel('range'),dg=DG.every(x=>e.includes(x)),r=dg&&e.length===DG.length?'all':dg&&e.length===DG.length+1&&e.includes(AL)?'mix':e.join('+');const f=fv('fld');return[r,999,$('foe').value,hd('range')].join('/')+(f&&f<pool('range').length?'/'+$('fld').value:'')};
 function best(){const b=store.get()[key()];$('best').textContent=b?`この設定の自己ベスト：${b.me}枚、平均${b.avg.toFixed(1)}秒`:''}
 const playObs=new MutationObserver(()=>document.body.classList.toggle('playing',!$('game').hidden));playObs.observe($('game'),{attributes:true,attributeFilter:['hidden']});
 function show(p){for(const i of['setup','game','result'])$(i).hidden=i!==p}
 function begin(cards){
- clear();const c=cards||mix(pool('range'));const K=deck(c.map(d=>d.id),+$('fld').value);
+ clear();const c=cards||mix(pool('range'));const K=deck(c.map(d=>d.id),fv('fld'));
  G={cards:c,redo:!cards,K,order:K.o.map(i=>D[i]),i:-1,me:0,cpu:0,miss:0,first:0,time:0,bad:new Set(),foe:+$('foe').value,key:cards?null:key(),lock:true};
  $('board').innerHTML='';draw(K.L,K.o,K.f,0);
  show('game');scrollTo(0,0);$('msg').textContent='よーい…';$('yomi').innerHTML='';stat();later(next,1)}
@@ -216,7 +219,7 @@ async function menter(make){
  try{
   const r=await NET.join(c,make);
   M={r,c,mine:make,g:null,seen:'',claim:null,names:{},t:Date.now()};
-  await r.presence({n,h:make?M.t:null,g:null,a:null});
+  await r.presence({n,c:cap(),h:make?M.t:null,g:null,a:null});
   const bye=()=>{if(M?.r===r)mleave('接続が切れたよ。もう一度入ってね。')};
   M.off=r.onPeers(msync,bye);mm('');$('ment').hidden=true;$('mlob').hidden=false;$('code2').textContent=c;$('invt').textContent=link(c);msync();
  }catch(e){M=null;mm(e.msg||'通信できなかったよ。もう一度試してね。')}
@@ -250,7 +253,7 @@ function mtap(b){
  else{b.classList.add('ng');M.lock=true;rest(true);const i=g.i,id=g.id;if(++M.ng>1){$('msg').textContent='お手つき2回！ この札はお休み';M.r.presence({a:{id,i,out:1}}).catch(()=>{});return}$('msg').textContent='お手つき！ 2秒お休み';setTimeout(()=>{if(M?.g?.id===id&&M.g.i===i&&!M.g.w&&M.ng===1){M.lock=false;rest(false);$('msg').textContent=''}},2000)}}
 /* ここから審判（部屋主だけ） */
 const push=()=>{M.r.presence({g:M.h}).catch(()=>{});msync()};
-function mstart(){const c=mix(pool('mr')).map(d=>d.id),K=deck(c,+$('mf').value);M.h={id:Date.now(),b:K.L,o:K.o,f:K.f,i:-1,w:null,s:{},ph:'play'};M.at=Date.now()+2500;M.gr=0;push();clearInterval(M.tick);M.tick=setInterval(()=>{if(!M)return;const h=M.h,t=Date.now();if(h.ph!=='play')return;
+function mstart(){const c=mix(pool('mr')).map(d=>d.id),caps=M.r.peers().map(p=>p.presence.c).filter(x=>Number.isInteger(x)&&x>=6),K=deck(c,$('mf').value==='auto'?Math.min(cap(),...caps):+$('mf').value);M.h={id:Date.now(),b:K.L,o:K.o,f:K.f,i:-1,w:null,s:{},ph:'play'};M.at=Date.now()+2500;M.gr=0;push();clearInterval(M.tick);M.tick=setInterval(()=>{if(!M)return;const h=M.h,t=Date.now();if(h.ph!=='play')return;
   if(h.i<0||h.w){if(t<M.at)return;const i=h.i+1;M.h=i>=h.o.length?{...h,ph:'end',b:[],o:[]}:{...h,i,w:null};M.gr=0;M.lim=t+(D[h.o[i]]?limit(D[h.o[i]]):0);push()}
   else if(M.gr&&t>=M.gr)win();else if(!M.gr&&t>=M.lim)give(null,0)},100)}
 const claims=()=>M.r.peers().filter(p=>{const a=p.presence.a;return a&&a.id===M.h.id&&a.i===M.h.i&&Number.isFinite(a.ms)&&a.ms>=0});

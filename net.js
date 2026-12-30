@@ -35,7 +35,7 @@ window.NET=(()=>{
   if(make)peer.on('connection',c=>{const k=c.peer;
    c.on('open',()=>{if(C.size>=15){c.send({t:'full'});setTimeout(()=>c.close(),500);return}C.set(k,c);seen.set(k,Date.now());c.send({t:'all',P:[...P]})});
    c.on('data',m=>{if(over||!C.has(k)||!m)return;seen.set(k,Date.now());
-    if(m.t==='p'&&ok(m.v,1000)){const v={n:String(m.v.n||'').slice(0,12)};if(ok(m.v.a,200))v.a=m.v.a;P.set(k,v);all({t:'p',k,v},k);fire()}else if(m.t==='end')drop(k)});
+    if(m.t==='p'&&ok(m.v,1000)){const v={n:String(m.v.n||'').slice(0,12)};if(ok(m.v.a,200))v.a=m.v.a;if(Number.isInteger(m.v.c))v.c=m.v.c;P.set(k,v);all({t:'p',k,v},k);fire()}else if(m.t==='end')drop(k)});
    c.on('close',()=>drop(k))});
  })}
  return{join}})();
