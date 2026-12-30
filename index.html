@@ -32,6 +32,7 @@ nav{display:flex;gap:8px;margin-top:14px}nav button{flex:1 1 auto;padding:8px 4p
 .cks{border:0;margin:0 0 14px;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 
 .cks legend{font-weight:700;padding:0;margin-bottom:6px}.cks label,.pan .cks label{display:flex;align-items:center;gap:8px;min-height:46px;padding:6px 10px;margin:0;border-radius:8px;background:var(--deep);color:#fff;font-weight:700;font-size:15px;line-height:1.25;cursor:pointer}
+.cks label:has(:disabled),.pan .cks label:has(:disabled){background:#4a2a27;color:#d3bdb9;cursor:not-allowed}.cks small{display:block;font-size:13px;font-weight:500}
 .cks label:has(:checked){background:var(--paper);color:var(--ink)}.pan .cks label:has(:checked){background:var(--gold)}
 .cks input,.pan .cks input{flex:none;width:22px;height:22px;min-height:0;margin:0;padding:0;accent-color:var(--red)}.cks button{min-height:44px;font-size:14px;margin:0!important;background:none!important;border:2px solid currentColor;color:inherit}.cks p{margin:0;align-self:center;font-weight:700}
 .ck{display:flex;align-items:center;gap:10px;min-height:46px;margin:8px 0}.ck input{width:24px;height:24px;min-height:0;accent-color:var(--gold)}
@@ -44,6 +45,13 @@ nav{display:flex;gap:8px;margin-top:14px}nav button{flex:1 1 auto;padding:8px 4p
 .bd{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 @media(min-width:620px){.bd{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .t{min-height:68px;padding:6px;font-size:16px;font-weight:700;line-height:1.3;box-shadow:0 3px 0 var(--deep);touch-action:manipulation;word-break:keep-all}
+/* ゲーム中：見出しとメニューを隠して札を広く */
+.playing header,.playing footer,.playing #mm{display:none}.playing main{padding:6px 8px 12px;max-width:1100px}
+.playing .bar{padding:max(0px,env(safe-area-inset-top)) 0 4px}.playing .st{font-size:15px}.playing .st button{min-height:40px;padding:4px 12px}
+.playing .yomi{height:56px;margin-top:4px;font-size:min(42px,calc(78vw/var(--n,4)))}
+.playing .msg{min-height:24px;line-height:24px;margin:2px 0 0;font-size:15px}.playing #msg:empty,.playing #msg:not(:empty)+#hint{display:none}
+.playing .bd{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.playing .t{min-height:0;padding:3px;font-size:13px;line-height:1.2;box-shadow:0 2px 0 var(--deep);overflow-wrap:anywhere;border-radius:6px}.playing .t img{margin-bottom:3px}
+@media(min-width:620px){.playing .bd{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.playing .t{font-size:15px}}
 .rest .t{opacity:.45}#hint{margin:0;color:var(--gold);letter-spacing:.06em}#start{margin-top:18px}#mlv{margin-top:10px}.rule{margin:12px 0 0;font-size:15px}
 .t.gone{visibility:hidden}.t.ok{background:var(--gold)}.t.cpu{background:#b9c3d6}.t.ng{background:#e6b5ae;text-decoration:line-through}
 .res{background:var(--paper);color:var(--ink);border-radius:10px;padding:20px}
@@ -63,7 +71,7 @@ h2{text-wrap:balance;word-break:auto-phrase}.res ul{padding:0;list-style:none;ma
   <button class="go big" id="start">はじめる</button><p class="rule">お手つきは2秒お休み。同じ札で2回まちがえると、その札は取れないよ。なかなか取れないときは、7秒でヒント、12秒から答えが1文字ずつ出るよ。</p><p id="best"></p>
  </div>
  <div id="game" hidden>
-  <div class="bar"><div class="st"><span id="score"></span><button class="sub" id="quit">おわる</button></div>
+  <div class="bar"><div class="st"><button class="sub" id="quit">やめる</button><span id="score"></span></div>
   <div class="yomi k" id="yomi"></div><p class="msg" id="msg" aria-live="polite"></p><p class="msg" id="hint" aria-live="polite"></p></div>
   <div class="bd" id="board"></div>
  </div>
@@ -128,7 +136,9 @@ E.forEach(e=>RAW[e].forEach(s=>{const i=s.indexOf(' ');D.push({id:D.length,e,k:s
 const $=i=>document.getElementById(i),mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const brk=n=>n.replace(/([・の])(?=.)/g,'$1<wbr>').replace(/([ァ-ヺー])(?=[一-龥])/g,'$1<wbr>').replace(/([一-龥])(?=[ァ-ヺ])/g,'$1<wbr>');
 const AL='アライアンスレイド',CH='キャラ名（かんたん）',DG=E.filter(e=>e!==AL&&e!==CH);
-const boxes=id=>[...$(id).querySelectorAll('input[value]')],sel=id=>boxes(id).filter(b=>b.checked).map(b=>b.value),hd=id=>$(id+'-h').checked;
+/* 今は使えない札。使えるようにするときは空にする */
+const OFF=[CH];
+const boxes=id=>[...$(id).querySelectorAll('input[value]:not(:disabled)')],sel=id=>boxes(id).filter(b=>b.checked).map(b=>b.value),hd=id=>$(id+'-h').checked;
 const pool=id=>{const e=sel(id),h=hd(id);return D.filter(d=>e.includes(d.e)&&(h||!d.n.includes('(Hard)')))};
 /* 場の札：L=配る順、o=読む順、f=場の枚数。k番目が取られた場所に L[f+k] が入る */
 function deck(ids,f){const L=mix(ids),F=f&&f<L.length?f:L.length,fl=L.slice(0,F),o=[];let n=F;while(o.length<L.length){const live=fl.map((x,i)=>x==null?-1:i).filter(i=>i>=0),i=live[Math.random()*live.length|0];o.push(fl[i]);fl[i]=n<L.length?L[n++]:null}return{L,o,f:F}}
@@ -145,13 +155,14 @@ const GO={range:'start',mr:'mgo'};
 function paint(id){const n=pool(id).length;$(id+'-n').textContent=n?`全部で${n}枚`:'1つ以上選んでね';$(id+'-a').textContent=boxes(id).every(b=>b.checked)?'全部はずす':'全部えらぶ';if(GO[id])$(GO[id]).disabled=!n}
 function setBoxes(id,v){if(!v)return;boxes(id).forEach(b=>b.checked=v.e.includes(b.value));$(id+'-h').checked=v.h;paint(id)}
 function mkBoxes(id,on,fn){
- $(id).innerHTML='<legend>入れる札</legend>'+E.map((e,i)=>`<label><input type="checkbox" id="${id}-${i}" value="${e}"${on.includes(e)?' checked':''}>${e==='キャラ名（かんたん）'?'キャラ名':e}（${RAW[e].length}）</label>`).join('')+`<label><input type="checkbox" id="${id}-h"${id==='rr'?' checked':''}>(Hard)の札も</label><button type="button" id="${id}-a"></button><p id="${id}-n"></p>`;
+ $(id).innerHTML='<legend>入れる札</legend>'+E.map((e,i)=>`<label><input type="checkbox" id="${id}-${i}" value="${e}"${OFF.includes(e)?' disabled':on.includes(e)?' checked':''}><span>${e===CH?'キャラ名':e}${OFF.includes(e)?'<small>今は使えません</small>':`（${RAW[e].length}）`}</span></label>`).join('')+`<label><input type="checkbox" id="${id}-h"${id==='rr'?' checked':''}>(Hard)の札も</label><button type="button" id="${id}-a"></button><p id="${id}-n"></p>`;
  $(id).onchange=()=>{paint(id);fn()};$(id+'-a').onclick=()=>{const all=boxes(id).every(b=>b.checked);boxes(id).forEach(b=>b.checked=!all);paint(id);fn()};paint(id)}
 const store={get(){try{return JSON.parse(localStorage.getItem('karuta')||'{}')}catch{return{}}},set(v){try{localStorage.setItem('karuta',JSON.stringify(v))}catch{}}};
 let G=null,timers=[];
 const clear=()=>{timers.forEach(clearTimeout);timers=[]},later=(f,s)=>timers.push(setTimeout(f,s*1000));
 const key=()=>{const e=sel('range'),dg=DG.every(x=>e.includes(x)),r=dg&&e.length===DG.length?'all':dg&&e.length===DG.length+1&&e.includes(AL)?'mix':e.join('+');const f=+$('fld').value;return[r,999,$('foe').value,hd('range')].join('/')+(f&&f<pool('range').length?'/'+f:'')};
 function best(){const b=store.get()[key()];$('best').textContent=b?`この設定の自己ベスト：${b.me}枚、平均${b.avg.toFixed(1)}秒`:''}
+const playObs=new MutationObserver(()=>document.body.classList.toggle('playing',!$('game').hidden));playObs.observe($('game'),{attributes:true,attributeFilter:['hidden']});
 function show(p){for(const i of['setup','game','result'])$(i).hidden=i!==p}
 function begin(cards){
  clear();const c=cards||mix(pool('range'));const K=deck(c.map(d=>d.id),+$('fld').value);
