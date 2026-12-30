@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
+<script src="lang.js"></script>
 <title>ダンジョンかるた</title>
 <meta name="description" content="FF14のダンジョン名とアライアンスレイド名、キャラクター名で遊ぶかるたゲーム。上の句が1文字ずつ現れ、対になるダンジョン名の札をタップして取る。ひとり練習、CPU対戦、部屋番号で集まる通信対戦、出す札をチェックで選ぶ設定、紙の札用の読み手モード、全札の一覧つき。朱色の地に白い札の和風デザイン。百人一首風クイズ、非公式ファンページ。">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -19,9 +20,10 @@ button{cursor:pointer}button:disabled{opacity:.5;cursor:default}:focus-visible{o
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 <style>
+#lg{display:flex;justify-content:flex-end;gap:4px;margin-bottom:8px}#lg button{min-height:40px;padding:4px 10px;font-size:14px;background:none;color:#fff;border:1px solid transparent}#lg [aria-pressed=true]{border-color:#fff}
 nav{display:flex;gap:8px;margin-top:14px}nav button{flex:1 1 auto;padding:8px 4px;font-size:15px;background:var(--deep);color:#fff}nav [aria-pressed=true]{background:var(--paper);color:var(--ink)}
 </style>
-<header><h1>ダンジョンかるた</h1>
+<header><div id="lg" role="group" aria-label="Language"><button data-l="ja">日本語</button><button data-l="en">English</button><button data-l="ko">한국어</button></div><h1>ダンジョンかるた</h1>
 <nav aria-label="モード"><button data-v="play" aria-pressed="true">あそぶ</button><button data-v="multi" aria-pressed="false">みんなで</button><button data-v="read" aria-pressed="false">読み手</button><button data-v="list" aria-pressed="false">一覧</button></nav></header>
 <main>
 <style>
@@ -52,6 +54,9 @@ nav{display:flex;gap:8px;margin-top:14px}nav button{flex:1 1 auto;padding:8px 4p
 .playing .msg{min-height:24px;line-height:24px;margin:2px 0 0;font-size:15px}.playing #msg:empty,.playing #msg:not(:empty)+#hint{display:none}
 .playing .bd{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.playing .t{min-height:0;padding:3px;font-size:13px;line-height:1.2;box-shadow:0 2px 0 var(--deep);overflow-wrap:anywhere;border-radius:6px}.playing .t img{margin-bottom:3px}
 @media(min-width:620px){.playing .bd{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.playing .t{font-size:15px}}
+.px .t,.px .k,.px h1,.px h2,.px .nums b,.px .big4 .t2{font-family:"Zen Kaku Gothic New","Apple SD Gothic Neo","Noto Sans KR",sans-serif}.px #rk{font-family:"Kaisei Tokumin",serif}
+.px .yomi{height:120px;width:min(100%,360px);margin-inline:auto;padding:0;gap:0;overflow:hidden;background-size:cover;background-position:center}.px .yomi i{flex:1;height:100%;background:var(--paper);opacity:1;border-left:1px solid #e3d6bf}.px .yomi i.on{opacity:0}
+.px .playing .t,.px.playing .t{min-height:54px;padding:5px 4px}.px #hint{letter-spacing:0;font-size:13px;white-space:nowrap}
 .rest .t{opacity:.45}#hint{margin:0;color:var(--gold);letter-spacing:.06em}#start{margin-top:18px}#mlv{margin-top:10px}.rule{margin:12px 0 0;font-size:15px}
 .t.gone{visibility:hidden}.t.ok{background:var(--gold)}.t.cpu{background:#b9c3d6}.t.ng{background:#e6b5ae;text-decoration:line-through}
 .res{background:var(--paper);color:var(--ink);border-radius:10px;padding:20px}
@@ -105,7 +110,7 @@ h2{text-wrap:balance;word-break:auto-phrase}.res ul{padding:0;list-style:none;ma
 <section id="read" hidden>
  <p style="margin-top:0">紙の札で遊ぶとき用。読み手がこの画面を見て読み上げてね。</p>
  <fieldset class="cks" id="rr"></fieldset>
- <div class="big4"><div id="ry"></div><div class="k" id="rk"></div><div class="t2" id="ra"></div><div id="rn"></div></div>
+ <div class="big4"><div id="ry" data-nt></div><div class="k" id="rk" data-nt></div><div class="t2" id="ra"></div><div id="rn"></div></div>
  <div class="row"><button class="sub" id="rp">前へ</button><button id="rs">答えを見る</button><button class="go" id="rx">次へ</button></div>
  <p><button class="sub" id="rz">まぜ直して最初から</button></p>
 </section>
@@ -128,32 +133,39 @@ const RAW={"新生": ["天然要害 サスタシャ浸食洞", "地下霊殿 タ
 "アライアンスレイド": ["魔航船 ヴォイドアーク", "禁忌都市 マハ", "影の国 ダン・スカー", "失われた都 ラバナスタ", "封じられた聖塔 リドルアナ", "楽欲の僧院 オーボンヌ", "輝ける神域 アグライア", "喜びの神域 エウプロシュネ", "華めく神域 タレイア"],
 "キャラ名（かんたん）": ["アルフィノ ルヴェユール", "ヤ・シュトラ ルル", "ミンフィリア ウォード", "タタル タル", "パパリモ トトリモ", "グ・ラハ ティア", "シド ガーロンド", "ネロ トル・スカエウァ", "メルウィブ ブルーフィスウィン", "カヌ・エ センナ", "ナナモ ウル・ナモ", "ラウバーン アルディン", "アイメリク ド・ボーレル", "イゼル ダングラン", "ガイウス ヴァン・バエサル", "ゼノス イェー・ガルヴァス", "ヒルディブランド マンダヴィル", "ヒエン リジン", "ゴウセツ ダイトウ", "ヨツユ ゴー・ブルトゥス", "サンクレッド ウォータース", "ウリエンジェ オギュレ", "クルル バルデシオン", "武王 ウクラマト", "理王 コーナ", "連王 グルージャジャ", "第一王子 ゾラージャ", "永久人の女王 スフェーン", "グリーナー エレンヴィル"]};
 /* 画像がまだないキャラ。画像ができたら上へ移す：オルシュファン グレイストーン */
+/* 英語・韓国語の正式名（ゲーム内の表記） */
+const TRN={"天然要害":["Sastasha","사스타샤 침식 동굴"],"地下霊殿":["The Tam-Tara Deepcroft","탐타라 묘소"],"封鎖坑道":["Copperbell Mines","구리종 광산"],"魔獣領域":["Halatali","할라탈리 수련장"],"監獄廃墟":["The Thousand Maws of Toto-Rak","토토라크 감옥"],"名門屋敷":["Haukke Manor","하우케타 별궁"],"奪還支援":["Brayflox's Longstop","브레이플록스의 야영지"],"遺跡探索":["The Sunken Temple of Qarn","카른의 무너진 사원"],"流砂迷宮":["Cutter's Cry","나무꾼의 비명"],"城塞攻略":["The Stone Vigil","돌방패 경계초소"],"掃討作戦":["Dzemael Darkhold","제멜 요새"],"霧中行軍":["The Aurum Vale","금빛 골짜기"],"旅神聖域":["The Wanderer's Palace","방랑자의 궁전"],"外郭攻略":["Castrum Meridianum","카스트룸 메리디아눔"],"最終決戦":["The Praetorium","마도성 프라이토리움"],"邪教排撃":["Amdapor Keep","옛 암다포르 성"],"怪鳥巨塔":["Pharos Sirius","시리우스 대등대"],"騒乱坑道":["Copperbell Mines (Hard)","구리종 광산(어려움)"],"妖異屋敷":["Haukke Manor (Hard)","하우케타 별궁(어려움)"],"腐敗遺跡":["The Lost City of Amdapor","옛 암다포르 시가지"],"剣闘領域":["Halatali (Hard)","할라탈리 수련장(어려움)"],"盟友支援":["Brayflox's Longstop (Hard)","브레이플록스의 야영지(어려움)"],"財宝伝説":["Hullbreaker Isle","난파선의 섬"],"惨劇霊殿":["The Tam-Tara Deepcroft (Hard)","탐타라 묘소(어려움)"],"城塞奪回":["The Stone Vigil (Hard)","돌방패 경계초소(어려움)"],"氷結潜窟":["Snowcloak","얼음외투 대빙벽"],"逆襲要害":["Sastasha (Hard)","사스타샤 침식 동굴(어려움)"],"遺跡救援":["The Sunken Temple of Qarn (Hard)","카른의 무너진 사원(어려움)"],"幻龍残骸":["The Keeper of the Lake","묵약의 탑"],"武装聖域":["The Wanderer's Palace (Hard)","방랑자의 궁전(어려움)"],"邪念排撃":["Amdapor Keep (Hard)","옛 암다포르 성(어려움)"],"廃砦捜索":["The Dusk Vigil","어스름 요새"],"霊峰踏破":["Sohm Al","솜 알"],"邪竜血戦":["The Aery","용의 둥지"],"強硬突入":["The Vault","이슈가르드 교황청"],"禁書回収":["The Great Gubal Library","구브라 환상도서관"],"蒼天聖戦":["The Aetherochemical Research Facility","마과학 연구소"],"神域浮島":["Neverreap","거두지 않는 섬"],"博物戦艦":["The Fractal Continuum","무한연속 박물함"],"草木庭園":["Saint Mocianne's Arboretum","성 모샨 식물원"],"制圧巨塔":["Pharos Sirius (Hard)","시리우스 대등대(어려움)"],"星海観測":["The Antitower","거꾸로 선 탑"],"神聖遺跡":["The Lost City of Amdapor (Hard)","옛 암다포르 시가지(어려움)"],"天竜宮殿":["Sohr Khai","소르 카이"],"黒渦伝説":["Hullbreaker Isle (Hard)","난파선의 섬(어려움)"],"峻厳渓谷":["Xelphatol","젤파톨"],"稀書回収":["The Great Gubal Library (Hard)","구브라 환상도서관(어려움)"],"巨大防壁":["Baelsar's Wall","바일사르 장성"],"霊峰浄化":["Sohm Al (Hard)","솜 알(어려움)"],"漂流海域":["The Sirensong Sea","세이렌 해"],"海底宮殿":["Shisui of the Violet Tides","시스이 궁"],"伝統試練":["Bardam's Mettle","바르담 패도"],"解放決戦":["Doma Castle","도마 성"],"巨砲要塞":["Castrum Abania","카스트룸 아바니아"],"紅蓮決戦":["Ala Mhigo","알라미고"],"悪党成敗":["Kugane Castle","쿠가네 성"],"壊神修行":["The Temple of the Fist","성도산 사원"],"水没遺構":["The Drowned City of Skalla","스칼라 유적"],"紅玉火山":["Hells' Lid","지옥뚜껑"],"暴走戦艦":["The Fractal Continuum (Hard)","무한연속 박물함(어려움)"],"風水霊殿":["The Swallow's Compass","강엔 종묘"],"永久焦土":["The Burn","영구 초토지대"],"草木汚染":["Saint Mocianne's Arboretum (Hard)","성 모샨 식물원(어려움)"],"境界戦線":["The Ghimlyt Dark","김리트 황야"],"殺戮郷村":["Holminster Switch","홀민스터"],"水妖幻園":["Dohn Mheg","도느 메그"],"古跡探索":["The Qitana Ravel","키타나 신굴"],"爽涼離宮":["Malikah's Well","말리카 큰우물"],"偽造天界":["Mt. Gulg","굴그 화산"],"終末幻想":["Amaurot","아모로트"],"異界遺構":["The Twinning","쌍둥이 시르쿠스"],"創造機関":["Akadaemia Anyder","애나이더 아카데미아"],"魔法宮殿":["The Grand Cosmos","그랑 코스모스"],"黒風海底":["Anamnesis Anyder","애니드라스 아남네시스"],"漆黒決戦":["The Heroes' Gauntlet","노르브란트"],"魔術工房":["Matoya's Relict","마토야의 공방"],"黄金平原":["Paglth'an","파글단"],"異形楼閣":["The Tower of Zot","조트 탑"],"魔導神門":["The Tower of Babil","바브일 탑"],"終末樹海":["Vanaspati","바나스파티"],"創造環境":["Ktisis Hyperboreia","휘페르보레아 조물원"],"星海潜航":["The Aitiascope","아이티온 별현미경"],"最終幻想":["The Dead Ends","잔해별"],"楽園都市":["Smileton","스마일턴"],"電脳夢想":["The Stigma Dreamscape","스티그마-4"],"近東秘宝":["Alzadaal's Legacy","알자달 해저 유적"],"異界孤城":["The Fell Court of Troia","트로이아 궁정"],"雪山冥洞":["Lapis Manalis","라피스 마날리스"],"星霊間欠":["The Aetherfont","함 섬"],"深淵潜行":["The Lunar Subterrane","달의 지하계곡"],"濁流遡上":["Ihuykatumu","이후이카 투무"],"山嶺登頂":["Worqor Zormor","워코 조모"],"遺産踏査":["The Skydeep Cenote","하늘심연 세노테"],"外征前哨":["Vanguard","뱅가드"],"魂魄工廠":["Origenics","오리제닉스"],"記憶幻想":["Alexandria","알렉산드리아"],"荒野秘境":["Tender Valley","사보텐더 계곡"],"悪夢遊園":["The Strayborough Deadwalk","헤매는 성"],"廃地討究":["Yuweyawata Field Station","유웨야와타"],"王城旧跡":["The Underkeep","언더킵"],"永久幽界":["The Meso Terminal","메인 터미널"],"遺忘行路":["Mistwake","안개여로"],"妖異侵攻":["The Clyteum","클리테우스 마도 공장"],"魔航船":["The Void Ark","보이드의 방주"],"禁忌都市":["The Weeping City of Mhach","금기도시 마하"],"影の国":["Dun Scaith","둔 스카"],"失われた都":["The Royal City of Rabanastre","왕도 라바나스터"],"封じられた聖塔":["The Ridorana Lighthouse","대등대 리도르아나"],"楽欲の僧院":["The Orbonne Monastery","오본느 수도원"],"輝ける神域":["Aglaia","찬란한 신역 아글라이아"],"喜びの神域":["Euphrosyne","환희의 신역 에우프로시네"],"華めく神域":["Thaleia","번영의 신역 탈레이아"],"アルフィノ":["Alphinaud","알피노"],"ヤ・シュトラ":["Y'shtola","야슈톨라"],"ミンフィリア":["Minfilia","민필리아"],"タタル":["Tataru","타타루"],"パパリモ":["Papalymo","파파리모"],"グ・ラハ":["G'raha Tia","그라하 티아"],"シド":["Cid","시드"],"ネロ":["Nero","네로"],"メルウィブ":["Merlwyb","멜위브"],"カヌ・エ":["Kan-E-Senna","카느 에 센나"],"ナナモ":["Nanamo Ul Namo","나나모 울 나모"],"ラウバーン":["Raubahn","라우반"],"アイメリク":["Aymeric","아이메리크"],"イゼル":["Ysayle","이젤"],"ガイウス":["Gaius","가이우스"],"ゼノス":["Zenos yae Galvus","제노스 예 갈부스"],"ヒルディブランド":["Hildibrand","힐디브랜드"],"ヒエン":["Hien","히엔"],"ゴウセツ":["Gosetsu","고우세츠"],"ヨツユ":["Yotsuyu","요츠유"],"サンクレッド":["Thancred","산크레드"],"ウリエンジェ":["Urianger","위리앙제"],"クルル":["Krile","쿠루루"],"武王":["Wuk Lamat","우크라마트"],"理王":["Koana","쿼나"],"連王":["Gulool Ja Ja","굴루쟈쟈"],"第一王子":["Zoraal Ja","조라쟈"],"永久人の女王":["Sphene","스펜"],"グリーナー":["Erenville","에렌빌"]},JA=LANG==='ja',LI=LANG==='ko'?1:0;
 // 読み：[上の句, 下の句]
 const YO={"武王":["ぶおう"],"理王":["りおう"],"連王":["れんおう"],"第一王子":["だいいちおうじ"],"永久人の女王":["とわびとのじょおう"],"天然要害":["てんねんようがい","サスタシャしんしょくどう"],"地下霊殿":["ちかれいでん","タムタラのぼしょ"],"封鎖坑道":["ふうさこうどう","カッパーベルどうざん"],"魔獣領域":["まじゅうりょういき","ハラタリしゅうれんじょ"],"監獄廃墟":["かんごくはいきょ","トトラクのせんごく"],"名門屋敷":["めいもんやしき","ハウケタごようてい"],"奪還支援":["だっかんしえん","ブレイフロクスのやえいち"],"遺跡探索":["いせきたんさく","カルンまいぼつじいん"],"流砂迷宮":["りゅうさめいきゅう"],"城塞攻略":["じょうさいこうりゃく"],"掃討作戦":["そうとうさくせん","ゼーメルようさい"],"霧中行軍":["むちゅうこうぐん"],"旅神聖域":["りょしんせいいき"],"外郭攻略":["がいかくこうりゃく"],"最終決戦":["さいしゅうけっせん","まどうじょうプラエトリウム"],"邪教排撃":["じゃきょうはいげき","こじょうアムダプール"],"怪鳥巨塔":["かいちょうきょとう","シリウスだいとうだい"],"騒乱坑道":["そうらんこうどう","カッパーベルどうざん"],"妖異屋敷":["よういやしき","ハウケタごようてい"],"腐敗遺跡":["ふはいいせき","こアムダプールしがい"],"剣闘領域":["けんとうりょういき","ハラタリしゅうれんじょ"],"盟友支援":["めいゆうしえん","ブレイフロクスのやえいち"],"財宝伝説":["ざいほうでんせつ"],"惨劇霊殿":["さんげきれいでん","タムタラのぼしょ"],"城塞奪回":["じょうさいだっかい"],"氷結潜窟":["ひょうけつせんくつ","スノークロークだいひょうへき"],"逆襲要害":["ぎゃくしゅうようがい","サスタシャしんしょくどう"],"遺跡救援":["いせききゅうえん","カルンまいぼつじいん"],"幻龍残骸":["げんりゅうざんがい","もくやくのとう"],"武装聖域":["ぶそうせいいき"],"邪念排撃":["じゃねんはいげき","こじょうアムダプール"],"廃砦捜索":["はいさいそうさく"],"霊峰踏破":["れいほうとうは"],"邪竜血戦":["じゃりゅうけっせん"],"強硬突入":["きょうこうとつにゅう","イシュガルドきょうこうちょう"],"禁書回収":["きんしょかいしゅう","グブラげんそうとしょかん"],"蒼天聖戦":["そうてんせいせん","まかがくけんきゅうじょ"],"神域浮島":["しんいきうきしま"],"博物戦艦":["はくぶつせんかん"],"草木庭園":["そうもくていえん","せいモシャーヌしょくぶつえん"],"制圧巨塔":["せいあつきょとう","シリウスだいとうだい"],"星海観測":["せいかいかんそく","さかさのとう"],"神聖遺跡":["しんせいいせき","こアムダプールしがい"],"天竜宮殿":["てんりゅうきゅうでん"],"黒渦伝説":["こっかでんせつ"],"峻厳渓谷":["しゅんげんけいこく"],"稀書回収":["きしょかいしゅう","グブラげんそうとしょかん"],"巨大防壁":["きょだいぼうへき","バエサルのちょうじょう"],"霊峰浄化":["れいほうじょうか"],"漂流海域":["ひょうりゅうかいいき","セイレーンかい"],"海底宮殿":["かいていきゅうでん","しすいきゅう"],"伝統試練":["でんとうしれん","バルダムはどう"],"解放決戦":["かいほうけっせん","ドマじょう"],"巨砲要塞":["きょほうようさい"],"紅蓮決戦":["ぐれんけっせん"],"悪党成敗":["あくとうせいばい","クガネじょう"],"壊神修行":["かいしんしゅぎょう","せいどうさんじいん"],"水没遺構":["すいぼついこう"],"紅玉火山":["こうぎょくかざん","ごくのふた"],"暴走戦艦":["ぼうそうせんかん"],"風水霊殿":["ふうすいれいでん","ガンエンびょう"],"永久焦土":["えいきゅうしょうど"],"草木汚染":["そうもくおせん","せいモシャーヌしょくぶつえん"],"境界戦線":["きょうかいせんせん"],"殺戮郷村":["さつりくごうそん"],"水妖幻園":["すいようげんえん"],"古跡探索":["こせきたんさく","キタンナしんえいどう"],"爽涼離宮":["そうりょうりきゅう","マリカのおおいど"],"偽造天界":["ぎぞうてんかい","グルグかざん"],"終末幻想":["しゅうまつげんそう"],"異界遺構":["いかいいこう"],"創造機関":["そうぞうきかん"],"魔法宮殿":["まほうきゅうでん"],"黒風海底":["こくふうかいてい"],"漆黒決戦":["しっこくけっせん"],"魔術工房":["まじゅつこうぼう"],"黄金平原":["おうごんへいげん"],"異形楼閣":["いぎょうろうかく","ゾットのとう"],"魔導神門":["まどうしんもん","バブイルのとう"],"終末樹海":["しゅうまつじゅかい"],"創造環境":["そうぞうかんきょう","ヒュペルボレアぞうぶついん"],"星海潜航":["せいかいせんこう","アイティオンせいしょうきょう"],"最終幻想":["さいしゅうげんそう"],"楽園都市":["らくえんとし"],"電脳夢想":["でんのうむそう"],"近東秘宝":["きんとうひほう","アルザダールかいていいせきぐん"],"異界孤城":["いかいこじょう"],"雪山冥洞":["せつざんめいどう"],"星霊間欠":["せいれいかんけつ","ハームとう"],"深淵潜行":["しんえんせんこう","つきのちかけいこく"],"濁流遡上":["だくりゅうそじょう"],"山嶺登頂":["さんれいとうちょう"],"遺産踏査":["いさんとうさ","あまふかきセノーテ"],"外征前哨":["がいせいぜんしょう"],"魂魄工廠":["こんぱくこうしょう"],"記憶幻想":["きおくげんそう"],"荒野秘境":["こうやひきょう"],"悪夢遊園":["あくむゆうえん"],"廃地討究":["はいちとうきゅう"],"王城旧跡":["おうじょうきゅうせき"],"永久幽界":["えいきゅうゆうかい"],"遺忘行路":["いぼうこうろ"],"妖異侵攻":["よういしんこう","クルティウスまどうこうしょう"],"魔航船":["まこうせん"],"禁忌都市":["きんきとし"],"影の国":["かげのくに"],"失われた都":["うしなわれたみやこ"],"封じられた聖塔":["ふうじられたせいとう"],"楽欲の僧院":["ぎょうよくのそういん"],"輝ける神域":["かがやけるしんいき"],"喜びの神域":["よろこびのしんいき"],"華めく神域":["はなめくしんいき"]},yo=(d,i)=>YO[d.k]?.[i]||'';
 // 画像は「上の句: ファイル名」で追加する
 const PIC={'天然要害':'sastasha.jpg','地下霊殿':'tamtara.jpg','封鎖坑道':'copperbell.jpg','魔獣領域':'halatali.jpg','監獄廃墟':'totorak.jpg','名門屋敷':'haukke.jpg','奪還支援':'brayflox.jpg','遺跡探索':'qarn.jpg','流砂迷宮':'cutters.jpg','城塞攻略':'stonevigil.jpg','掃討作戦':'dzemael.jpg','霧中行軍':'aurum.jpg','旅神聖域':'wanderers.jpg','外郭攻略':'castrum.jpg','最終決戦':'praetorium.jpg','邪教排撃':'amdapor.jpg','怪鳥巨塔':'sirius.jpg','騒乱坑道':'copperbell-h.jpg','妖異屋敷':'haukke-h.jpg','腐敗遺跡':'lostcity.jpg','剣闘領域':'halatali-h.jpg','盟友支援':'brayflox-h.jpg','財宝伝説':'hullbreaker.jpg','惨劇霊殿':'tamtara-h.jpg','城塞奪回':'stonevigil-h.jpg','氷結潜窟':'snowcloak.jpg','逆襲要害':'sastasha-h.jpg','遺跡救援':'qarn-h.jpg','幻龍残骸':'keeper.jpg','武装聖域':'wanderers-h.jpg','邪念排撃':'amdapor-h.jpg','廃砦捜索':'duskvigil.jpg','霊峰踏破':'sohmal.jpg','邪竜血戦':'aery.jpg','強硬突入':'vault.jpg','禁書回収':'gubal.jpg','蒼天聖戦':'aetherochemical.jpg','神域浮島':'neverreap.jpg','博物戦艦':'fractal.jpg','草木庭園':'mocianne.jpg','制圧巨塔':'sirius-h.jpg','星海観測':'antitower.jpg','神聖遺跡':'lostcity-h.jpg','天竜宮殿':'sohrkhai.jpg','黒渦伝説':'hullbreaker-h.jpg','峻厳渓谷':'xelphatol.jpg','稀書回収':'gubal-h.jpg','巨大防壁':'baelsar.jpg','霊峰浄化':'sohmal-h.jpg','漂流海域':'sirensong.jpg','海底宮殿':'shisui.jpg','伝統試練':'bardam.jpg','解放決戦':'doma.jpg','巨砲要塞':'abania.jpg','紅蓮決戦':'alamhigo.jpg','悪党成敗':'kugane.jpg','壊神修行':'temple.jpg','水没遺構':'skalla.jpg','紅玉火山':'hellslid.jpg','暴走戦艦':'fractal-h.jpg','風水霊殿':'swallow.jpg','永久焦土':'burn.jpg','草木汚染':'mocianne-h.jpg','境界戦線':'ghimlyt.jpg','殺戮郷村':'holminster.jpg','水妖幻園':'dohnmheg.jpg','古跡探索':'qitana.jpg','爽涼離宮':'malikah.jpg','偽造天界':'gulg.jpg','終末幻想':'amaurot.jpg','異界遺構':'twinning.jpg','創造機関':'akadaemia.jpg','魔法宮殿':'cosmos.jpg','黒風海底':'anamnesis.jpg','漆黒決戦':'heroes.jpg','魔術工房':'matoya.jpg','黄金平原':'paglthan.jpg','異形楼閣':'zot.jpg','魔導神門':'babil.jpg','終末樹海':'vanaspati.jpg','創造環境':'hyperborea.jpg','星海潜航':'aitiascope.jpg','最終幻想':'deadends.jpg','楽園都市':'smileton.jpg','電脳夢想':'stigma.jpg','近東秘宝':'alzadaal.jpg','異界孤城':'troia.jpg','雪山冥洞':'lapis.jpg','星霊間欠':'aetherfont.jpg','深淵潜行':'lunar.jpg','濁流遡上':'ihuykatumu.jpg','山嶺登頂':'worqorzormor.jpg','遺産踏査':'skydeep.jpg','外征前哨':'vanguard.jpg','魂魄工廠':'origenics.jpg','記憶幻想':'alexandria.jpg','荒野秘境':'tendervalley.jpg','悪夢遊園':'strayborough.jpg','廃地討究':'yuweyawata.jpg','王城旧跡':'underkeep.jpg','永久幽界':'terminal.jpg','遺忘行路':'mistwake.jpg','妖異侵攻':'clyteum.jpg','魔航船':'voidark.jpg','禁忌都市':'mhach.jpg','影の国':'dunscaith.jpg','失われた都':'rabanastre.jpg','封じられた聖塔':'ridorana.jpg','楽欲の僧院':'orbonne.jpg','輝ける神域':'aglaia.jpg','喜びの神域':'euphrosyne.jpg','華めく神域':'thaleia.jpg','サンクレッド':'ch-thancred.jpg','ウリエンジェ':'ch-urianger.jpg','クルル':'ch-krile.jpg','武王':'ch-wuklamat.jpg','グリーナー':'ch-erenville.jpg','理王':'ch-koana.jpg','連王':'ch-gulool.jpg','永久人の女王':'ch-sphene.jpg','第一王子':'ch-zoraal.jpg','アルフィノ':'ch-alphinaud.jpg','ヤ・シュトラ':'ch-yshtola.jpg','グ・ラハ':'ch-graha.jpg','タタル':'ch-tataru.jpg','ミンフィリア':'ch-minfilia.jpg','パパリモ':'ch-papalymo.jpg','メルウィブ':'ch-merlwyb.jpg','カヌ・エ':'ch-kanesenna.jpg','ナナモ':'ch-nanamo.jpg','ラウバーン':'ch-raubahn.jpg','アイメリク':'ch-aymeric.jpg','イゼル':'ch-ysayle.jpg','ヒエン':'ch-hien.jpg','ゴウセツ':'ch-gosetsu.jpg','ヨツユ':'ch-yotsuyu.jpg','ゼノス':'ch-zenos.jpg','ガイウス':'ch-gaius.jpg','シド':'ch-cid.jpg','ネロ':'ch-nero.jpg','ヒルディブランド':'ch-hildibrand.jpg'},pic=d=>PIC[d.k]?`<img src="${PIC[d.k]}" alt="">`:'';
 const E=Object.keys(RAW),D=[];
-E.forEach(e=>RAW[e].forEach(s=>{const i=s.indexOf(' ');D.push({id:D.length,e,k:s.slice(0,i),n:s.slice(i+1)})}));
+E.forEach(e=>RAW[e].forEach(s=>{const i=s.indexOf(' ');const k=s.slice(0,i),ja=s.slice(i+1),n=JA?ja:TRN[k][LI],hard=ja.includes('(Hard)');D.push({id:D.length,e,k,ja,n,hard,hs:hard?(n.match(/ ?\([^)]*\)$/)||[''])[0]:'',jl:[...ja.replace(' (Hard)','')].length})}));
+/* 日本語は漢字を1文字ずつ、ほかの言語は画像を4つに分けて少しずつ見せる */
+const UN=d=>JA?d.k.length:4,yStart=d=>{const y=$('yomi');y.style.setProperty('--n',d.k.length);if(!JA)y.style.backgroundImage=`url(${PIC[d.k]})`;y.innerHTML=Array.from({length:UN(d)},()=>`<i>${JA?'？':''}</i>`).join('')},yOpen=(d,i)=>{const e=$('yomi').children[i];if(JA)e.textContent=d.k[i];e.className='on'},yFull=d=>{yStart(d);for(let i=0;i<UN(d);i++)yOpen(d,i)};
+if(!JA)document.body.classList.add('px');
+/* 2人が同じ絵に写っていて、画像だけでは決められない札 */
+const TWO=['ナナモ','ラウバーン'];
 const $=i=>document.getElementById(i),mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const brk=n=>n.replace(/([・の])(?=.)/g,'$1<wbr>').replace(/([ァ-ヺー])(?=[一-龥])/g,'$1<wbr>').replace(/([一-龥])(?=[ァ-ヺ])/g,'$1<wbr>');
 const AL='アライアンスレイド',CH='キャラ名（かんたん）',DG=E.filter(e=>e!==AL&&e!==CH);
 /* 今は使えない札。使えるようにするときは空にする */
 const OFF=[];
 const boxes=id=>[...$(id).querySelectorAll('input[value]:not(:disabled)')],sel=id=>boxes(id).filter(b=>b.checked).map(b=>b.value),hd=id=>$(id+'-h').checked;
-const pool=id=>{const e=sel(id),h=hd(id);return D.filter(d=>e.includes(d.e)&&(h||!d.n.includes('(Hard)')))};
+const pool=id=>{const e=sel(id),h=hd(id);return D.filter(d=>e.includes(d.e)&&(h||!d.hard)&&(JA||id==='rr'||!TWO.includes(d.k)))};
 /* 画面に収まる枚数。列数や余白は .playing のCSSと合わせる */
-const cap=()=>{const W=Math.min(document.documentElement.clientWidth,1100)-16,pc=innerWidth>=620,n=pc?5:3,g=pc?8:5,fs=pc?15:13,w=(W-g*(n-1))/n,row=(w-6)/3+3+fs*1.2*(pc?1.2:1.7)+6+g;return Math.max(6,Math.min(40,Math.floor((innerHeight-148)/row)*n))};
+const cap=()=>{const W=Math.min(document.documentElement.clientWidth,1100)-16,pc=innerWidth>=620,n=pc?5:3,g=pc?8:5,fs=pc?15:13,w=(W-g*(n-1))/n,row=JA?(w-6)/3+3+fs*1.2*(pc?1.2:1.7)+6+g:Math.max(54,fs*2.4+14)+g;return Math.max(6,Math.min(40,Math.floor((innerHeight-(JA?148:212))/row)*n))};
 const fv=id=>$(id).value==='auto'?cap():+$(id).value;
 /* 場の札：L=配る順、o=読む順、f=場の枚数。k番目が取られた場所に L[f+k] が入る */
 function deck(ids,f){const L=mix(ids),F=f&&f<L.length?f:L.length,fl=L.slice(0,F),o=[];let n=F;while(o.length<L.length){const live=fl.map((x,i)=>x==null?-1:i).filter(i=>i>=0),i=live[Math.random()*live.length|0];o.push(fl[i]);fl[i]=n<L.length?L[n++]:null}return{L,o,f:F}}
 /* ヒント：7秒でバージョン、12秒から2秒ごとに答えを1文字ずつ */
-const bare=d=>[...d.n.replace(' (Hard)','')],limit=d=>12000+bare(d).length*2000+6000;
+const bare=d=>[...d.n.slice(0,d.n.length-d.hs.length)],limit=d=>12000+d.jl*2000+6000;
 function hints(d){const c=bare(d),h=$('hint');
  if(d.e!==CH)later(()=>h.textContent='ヒント：'+(d.e===AL?AL:d.e+'のダンジョン'),7);
- c.forEach((_,i)=>later(()=>h.textContent='ヒント：'+c.slice(0,i+1).join('')+'＿'.repeat(c.length-i-1)+(i===c.length-1&&d.n.includes('(Hard)')?' (Hard)':''),12+i*2))}
+ for(let i=0;i<d.jl;i++)later(()=>{const x=Math.ceil(c.length*(i+1)/d.jl);h.textContent='ヒント：'+c.slice(0,x).join('')+c.slice(x).map(q=>JA?'＿':q===' '?' ':'_').join('')+(i===d.jl-1?d.hs:'')},12+i*2)}
 function draw(L,o,f,i){rest(false);$('hint').textContent='';const fl=L.slice(0,f);for(let k=0;k<i;k++){const p=fl.indexOf(o[k]);if(p>=0)fl[p]=L[f+k]??null}
  const B=$('board');if(B.children.length!==fl.length)B.innerHTML=fl.map(()=>'<button class="t"></button>').join('');
- fl.forEach((x,j)=>{const b=B.children[j];b.className=x==null?'t gone':'t';if(x!=null&&b.dataset.id!==String(x)){b.dataset.id=x;b.innerHTML=pic(D[x])+'<span>'+brk(D[x].n)+'</span>'}})}
+ fl.forEach((x,j)=>{const b=B.children[j];b.className=x==null?'t gone':'t';if(x!=null&&b.dataset.id!==String(x)){b.dataset.id=x;b.innerHTML=(JA?pic(D[x]):'')+'<span>'+brk(D[x].n)+'</span>'}})}
 const rest=on=>$('board').classList.toggle('rest',on);
 const GO={range:'start',mr:'mgo'};
 function paint(id){const n=pool(id).length;$(id+'-n').textContent=n?`全部で${n}枚`:'1つ以上選んでね';$(id+'-a').textContent=boxes(id).every(b=>b.checked)?'全部はずす':'全部えらぶ';if(GO[id])$(GO[id]).disabled=!n}
@@ -172,18 +184,18 @@ function begin(cards){
  clear();const c=cards||mix(pool('range'));const K=deck(c.map(d=>d.id),fv('fld'));
  G={cards:c,redo:!cards,K,order:K.o.map(i=>D[i]),i:-1,me:0,cpu:0,miss:0,first:0,time:0,bad:new Set(),foe:+$('foe').value,key:cards?null:key(),lock:true};
  $('board').innerHTML='';draw(K.L,K.o,K.f,0);
- show('game');scrollTo(0,0);$('msg').textContent='よーい…';$('yomi').innerHTML='';stat();later(next,1)}
+ show('game');scrollTo(0,0);$('msg').textContent='よーい…';$('yomi').innerHTML='';$('yomi').style.backgroundImage='';stat();later(next,1)}
 function stat(){$('score').textContent=(G.foe?`あなた ${G.me} ／ CPU ${G.cpu}`:`取った ${G.me}`)+`　のこり ${G.order.length-Math.max(G.i,0)}`}
 function next(){
  clear();
  G.ng=0;G.i++;if(G.i>=G.order.length)return end();
- draw(G.K.L,G.K.o,G.K.f,G.i);const d=G.order[G.i];$('yomi').style.setProperty('--n',d.k.length);G.shown=0;G.lock=G.done=false;G.t0=performance.now();stat();$('msg').textContent='';
- $('yomi').innerHTML=[...d.k].map(()=>'<i>？</i>').join('');
- const step=()=>{const e=$('yomi').children[G.shown];e.textContent=d.k[G.shown];e.className='on';if(++G.shown<d.k.length)later(step,3/d.k.length)};step();
+ draw(G.K.L,G.K.o,G.K.f,G.i);const d=G.order[G.i];G.shown=0;G.lock=G.done=false;G.t0=performance.now();stat();$('msg').textContent='';
+ yStart(d);
+ const step=()=>{yOpen(d,G.shown);if(++G.shown<UN(d))later(step,3/UN(d))};step();
  hints(d);if(G.foe)later(()=>take(false),G.foe*(.7+Math.random()*.7))}
 function take(mine,out){
  if(!G||G.lock&&mine)return;G.lock=true;clear();rest(false);const d=G.order[G.i],b=$('board').querySelector(`[data-id="${d.id}"]`);
- $('yomi').innerHTML=[...d.k].map(c=>`<i class="on">${c}</i>`).join('');
+ yFull(d);
  if(mine){G.done=true;G.me++;const s=(performance.now()-G.t0)/1000;G.time+=s;if(G.shown===1)G.first++;b.classList.add('ok');$('msg').textContent=(G.shown===1?'1文字で取った！ ':'取った！ ')+s.toFixed(1)+'秒'}
  else{G.done=true;G.cpu++;G.bad.add(d.id);b.classList.add('cpu');$('msg').textContent=out?(G.foe?'お手つき2回！ CPUの札に…':'お手つき2回！ 正解は光ってる札'):'CPUが「'+d.n+'」を取った'}
  later(next,mine?.9:1.6)}
@@ -193,16 +205,16 @@ function end(){
  clear();const g=G,avg=g.me?g.time/g.me:0,all=store.get();let rec='';
  if(g.key&&g.me){const o=all[g.key];if(!o||g.me>o.me||g.me===o.me&&avg<o.avg){all[g.key]={me:g.me,avg};store.set(all);rec='自己ベスト！'}}
  const h=!g.foe?'おつかれさま！':g.me>g.cpu?'あなたの勝ち！':g.me<g.cpu?'CPUの勝ち…':'引き分け！',bad=[...g.bad].map(i=>D[i]);
- $('result').innerHTML=`<h2>${h}${rec?' '+rec:''}</h2><div class="nums"><div><b>${g.me}</b>取った札</div>${g.foe?`<div><b>${g.cpu}</b>CPU</div>`:''}<div><b>${g.miss}</b>お手つき</div><div><b>${g.me?avg.toFixed(1):'-'}</b>平均秒数</div><div><b>${g.first}</b>1文字で取った</div></div>${bad.length?'<strong>おさらい</strong><ul>'+bad.map(d=>`<li><b>${d.k}</b>　${d.n}</li>`).join('')+'</ul>':''}<div class="row"><button class="go" id="again">もう一回</button>${bad.length>1?'<button class="sub" id="weak">苦手だけ練習</button>':''}<button class="sub" id="back">設定にもどる</button></div>`;
+ $('result').innerHTML=`<h2>${h}${rec?' '+rec:''}</h2><div class="nums"><div><b>${g.me}</b>取った札</div>${g.foe?`<div><b>${g.cpu}</b>CPU</div>`:''}<div><b>${g.miss}</b>お手つき</div><div><b>${g.me?avg.toFixed(1):'-'}</b>平均秒数</div><div><b>${g.first}</b>1文字で取った</div></div>${bad.length?'<strong>おさらい</strong><ul>'+bad.map(d=>JA?`<li><b>${d.k}</b>　${d.n}</li>`:`<li class="t2">${pic(d)}${d.n}</li>`).join('')+'</ul>':''}<div class="row"><button class="go" id="again">もう一回</button>${bad.length>1?'<button class="sub" id="weak">苦手だけ練習</button>':''}<button class="sub" id="back">設定にもどる</button></div>`;
  G=null;show('result');scrollTo(0,0);
  $('again').onclick=()=>begin(g.redo?null:g.cards);$('back').onclick=()=>{show('setup');best()};if($('weak'))$('weak').onclick=()=>begin(bad)}
 $('start').onclick=()=>begin();$('quit').onclick=()=>{if(M){if(M.h?.ph==='play'){M.h={...M.h,ph:'end',b:[],o:[]};push()}else mleave();return}if(G&&(G.me||G.cpu)){G.key=null;return end()}clear();G=null;show('setup');best()};
 for(const i of['foe','fld'])$(i).onchange=best;mkBoxes('range',[E[0]],best);mkBoxes('mr',[E[0]],()=>{});
 let R=[],ri=0,ans=false;
-const rd=()=>{const d=R[ri];$('rs').disabled=!d;if(!d){for(const i of['rk','ra','ry','rn'])$(i).textContent='';$('rp').disabled=$('rx').disabled=true;return}$('rk').textContent=d.k;$('rk').style.setProperty('--n',d.k.length);$('ra').innerHTML=ans?pic(d)+d.n+`<small>${yo(d,1)}</small>`:'';$('ry').textContent=yo(d,0);$('rn').textContent=`${ri+1} ／ ${R.length}`;$('rp').disabled=!ri;$('rx').disabled=ri===R.length-1;$('rs').textContent=ans?'答えをかくす':'答えを見る'};
+const rd=()=>{const d=R[ri];$('rs').disabled=!d;if(!d){for(const i of['rk','ra','ry','rn'])$(i).textContent='';$('rp').disabled=$('rx').disabled=true;return}$('rk').textContent=d.k;$('rk').style.setProperty('--n',d.k.length);$('ra').innerHTML=ans?pic(d)+`<span data-nt>${d.ja}</span><small data-nt>${JA?yo(d,1):d.n}</small>`:'';$('ry').textContent=yo(d,0);$('rn').textContent=`${ri+1} ／ ${R.length}`;$('rp').disabled=!ri;$('rx').disabled=ri===R.length-1;$('rs').textContent=ans?'答えをかくす':'答えを見る'};
 const deal=()=>{R=mix(pool('rr'));ri=0;ans=false;rd()};
 mkBoxes('rr',DG,deal);$('rz').onclick=deal;$('rp').onclick=()=>{if(ri){ri--;ans=false;rd()}};$('rx').onclick=()=>{if(ri<R.length-1){ri++;ans=false;rd()}};$('rs').onclick=()=>{ans=!ans;rd()};
-const ls=()=>{const q=$('q').value.trim();$('lo').innerHTML=E.map(e=>{const a=D.filter(d=>d.e===e&&(d.k+d.n+yo(d,0)+yo(d,1)).includes(q));return a.length?`<h2>${e}</h2><div class="ls">${a.map(d=>`<div><b>${d.k}<small>${yo(d,0)}</small></b><span>${pic(d)}${d.n}<small>${yo(d,1)}</small></span></div>`).join('')}</div>`:''}).join('')||'<p>見つからなかったよ。</p>'};
+const ls=()=>{const q=$('q').value.trim().toLowerCase();$('lo').innerHTML=E.map(e=>{const a=D.filter(d=>d.e===e&&(d.k+d.n+d.ja+yo(d,0)+yo(d,1)).toLowerCase().includes(q));return a.length?`<h2>${e}</h2><div class="ls">${a.map(d=>JA?`<div><b>${d.k}<small>${yo(d,0)}</small></b><span>${pic(d)}${d.n}<small>${yo(d,1)}</small></span></div>`:`<div style="grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:center"><span>${pic(d)}</span><span><strong>${d.n}</strong><small data-nt>${d.k} ${d.ja}</small></span></div>`).join('')}</div>`:''}).join('')||'<p>見つからなかったよ。</p>'};
 $('q').oninput=ls;
 /* みんなで対戦：全員が自分の状態(presence)だけを送る。部屋を作った人のページが審判。
    ホスト: g={id,b:盤の並び,o:読む順,i:今の番号,w:{i,p,ms}|null,s:{peer:枚数},ph}  参加者: a={id,i,ms} */
@@ -238,14 +250,14 @@ function mshow(){const on=!!M?.g;if(on&&$('game').parentNode!==$('multi'))$('mul
 function mgame(g){
  if(g.ph==='end'){if(M.g||M.done!==g.id){M.done=g.id;M.g=null;clear();M.last=g.s||{};mshow();const v=Object.entries(M.last).map(([p,n])=>[M.names[p]||'ぬけた人',num(n)]).sort((a,b)=>b[1]-a[1]),top=v[0]?.[1]||0;mm(top?`優勝：${v.filter(x=>x[1]===top).map(x=>x[0]).join('、')}（${top}枚）！`:'だれも取れなかった…');msync()}return}
  if(![...g.o,...g.b].every(i=>Number.isInteger(i)&&D[i])||!(Number.isInteger(g.f)&&g.f>0&&g.f<=g.b.length))return;
- if(M.g?.id!==g.id){M.last=null;M.seen='';mm('');M.g=g;$('board').innerHTML='';draw(g.b,g.o,g.f,Math.max(0,num(g.i)));$('msg').textContent='よーい…';$('yomi').innerHTML='';mshow();scrollTo(0,0)}
+ if(M.g?.id!==g.id){M.last=null;M.seen='';mm('');M.g=g;$('board').innerHTML='';draw(g.b,g.o,g.f,Math.max(0,num(g.i)));$('msg').textContent='よーい…';$('yomi').innerHTML='';$('yomi').style.backgroundImage='';mshow();scrollTo(0,0)}
  M.g=g;const s=g.s||{},rank=Object.entries(s).filter(x=>x[0]!==M.me).sort((a,b)=>num(b[1])-num(a[1]))[0];
  $('score').textContent=`あなた ${num(s[M.me])}`+(rank?` ／ ${M.names[rank[0]]||'?'} ${num(rank[1])}`:'')+`　のこり ${g.o.length-Math.max(num(g.i),0)}`;
  if(g.i<0)return;const d=D[g.o[g.i]];if(!d)return;const key=g.i+(g.w?'w':'');if(key===M.seen)return;const was=M.seen;M.seen=key;
  if(!g.w){clear();draw(g.b,g.o,g.f,g.i);
-  M.t0=performance.now();M.lock=false;M.ng=0;M.shown=0;$('msg').textContent='';$('yomi').style.setProperty('--n',d.k.length);$('yomi').innerHTML=[...d.k].map(()=>'<i>？</i>').join('');
-  const step=()=>{const e=$('yomi').children[M.shown];e.textContent=d.k[M.shown];e.className='on';if(++M.shown<d.k.length)later(step,3/d.k.length)};step();hints(d)}
- else{clear();rest(false);M.lock=true;$('yomi').style.setProperty('--n',d.k.length);$('yomi').innerHTML=[...d.k].map(c=>`<i class="on">${c}</i>`).join('');const b=$('board').querySelector(`[data-id="${d.id}"]`);b?.classList.remove('wait');b?.classList.add(g.w.p===M.me?'ok':'cpu');
+  M.t0=performance.now();M.lock=false;M.ng=0;M.shown=0;$('msg').textContent='';yStart(d);
+  const step=()=>{yOpen(d,M.shown);if(++M.shown<UN(d))later(step,3/UN(d))};step();hints(d)}
+ else{clear();rest(false);M.lock=true;yFull(d);const b=$('board').querySelector(`[data-id="${d.id}"]`);b?.classList.remove('wait');b?.classList.add(g.w.p===M.me?'ok':'cpu');
   $('msg').textContent=!g.w.p?'だれも取れなかった！':(g.w.p===M.me?'取った！ ':(M.names[g.w.p]||'だれか')+'さんが取った ')+sec(g.w.ms)}}
 function mtap(b){
  const g=M.g;if(M.lock||g.w||g.i<0||b.classList.contains('ng'))return;
@@ -262,11 +274,13 @@ function win(){const c=claims().sort((a,b)=>a.presence.a.ms-b.presence.a.ms)[0];
 function give(p,ms){const s={...M.h.s};if(p)s[p]=num(s[p])+1;M.h={...M.h,w:{i:M.h.i,p,ms},s};M.at=Date.now()+1800;push()}
 $('mk').onclick=()=>menter(true);$('jn').onclick=()=>menter(false);$('mlv').onclick=()=>mleave();$('mgo').onclick=mstart;
 try{$('nick').value=localStorage.getItem('karuta-nick')||''}catch{}
-if(!$('nick').value)$('nick').value='光の戦士'+(10+Math.random()*90|0);
+if(!$('nick').value)$('nick').value=({en:'WoL',ko:'빛의전사'}[LANG]||'光の戦士')+(10+Math.random()*90|0);
 const fromLink=()=>{const c=location.hash.slice(1);if(/^[0-9]{4}$/.test(c)&&!M){view('multi');$('code').value=c;mm('部屋 '+c+' に招待されてるよ。「部屋に入る」を押してね。')}};addEventListener('hashchange',fromLink);
 function view(v){document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));if(M&&v!=='multi')mleave();for(const i of['play','multi','read','list'])$(i).hidden=i!==v;if(v!=='play'&&G){clear();G=null;show('setup')}}
 document.querySelector('nav').onclick=e=>{const v=e.target.dataset.v;if(v)view(v)};
 const boot=s=>{if(s?.set){for(const i of['foe','fld','mf'])if(s.set[i]!=null)$(i).value=s.set[i];setBoxes('range',s.bx?.range);setBoxes('mr',s.bx?.mr);$('q').value=s.q||'';$('nick').value=s.nick||$('nick').value;$('code').value=s.code||''}deal();if(s?.R&&s.bx){setBoxes('rr',s.bx.rr);R=s.R.map(i=>D[i]);ri=s.ri;rd()}ls();best();if(s?.v)view(s.v)};
+document.querySelectorAll('#lg button').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.l===LANG);b.onclick=()=>{if(b.dataset.l===LANG)return;try{localStorage.setItem('karuta-lang',b.dataset.l)}catch{}location.reload()}});
+if(!JA){const f=document.querySelector('.fan');f.innerHTML=`<div class="t" style="padding:6px;width:150px;height:96px">${pic(D[0])}</div><div class="t" style="padding:6px;width:120px;height:96px">${D[0].n}</div>`}
 boot();fromLink();
 }
 </script></body></html>
