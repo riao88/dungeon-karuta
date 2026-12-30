@@ -73,7 +73,7 @@ h2{text-wrap:balance;word-break:auto-phrase}.res ul{padding:0;list-style:none;ma
    <label>場に出す札<select id="fld"><option value="auto" selected>画面いっぱい</option><option value="0">全部ならべる</option><option value="6">6枚ずつ</option><option value="12">12枚ずつ</option><option value="20">20枚ずつ</option></select></label>
    <label>相手<select id="foe"><option value="0">ひとりで練習</option><option value="7" selected>CPU よわい</option><option value="4.5">CPU ふつう</option><option value="2.6">CPU つよい</option></select></label>
   </div>
-  <button class="go big" id="start">はじめる</button><p class="rule">お手つきは2秒お休み。同じ札で2回まちがえると、その札は取れないよ。なかなか取れないときは、7秒でヒント、12秒から答えが1文字ずつ出るよ。</p><p id="best"></p>
+  <button class="go big" id="start">はじめる</button><p class="rule">お手つきは2秒お休み。同じ札で2回まちがえると、その札は取れないよ。なかなか取れないときは、7秒でヒント、12秒から答えが1文字ずつ出るよ。最後の1枚になったら、場にない札も読まれるから気をつけて！</p><p id="best"></p>
  </div>
  <div id="game" hidden>
   <div class="bar"><div class="st"><button class="sub" id="quit">やめる</button><span id="score"></span></div>
@@ -157,7 +157,11 @@ const pool=id=>{const e=sel(id),h=hd(id);return D.filter(d=>e.includes(d.e)&&(h|
 const cap=()=>{const W=Math.min(document.documentElement.clientWidth,1100)-16,pc=innerWidth>=620,n=pc?5:3,g=pc?8:5,fs=pc?15:13,w=(W-g*(n-1))/n,row=JA?(w-6)/3+3+fs*1.2*(pc?1.2:1.7)+6+g:Math.max(54,fs*2.4+14)+g;return Math.max(6,Math.min(40,Math.floor((innerHeight-(JA?148:212))/row)*n))};
 const fv=id=>$(id).value==='auto'?cap():+$(id).value;
 /* 場の札：L=配る順、o=読む順、f=場の枚数。k番目が取られた場所に L[f+k] が入る */
-function deck(ids,f){const L=mix(ids),F=f&&f<L.length?f:L.length,fl=L.slice(0,F),o=[];let n=F;while(o.length<L.length){const live=fl.map((x,i)=>x==null?-1:i).filter(i=>i>=0),i=live[Math.random()*live.length|0];o.push(fl[i]);fl[i]=n<L.length?L[n++]:null}return{L,o,f:F}}
+function deck(ids,f){const L=mix(ids),F=f&&f<L.length?f:L.length,fl=L.slice(0,F),o=[];let n=F;while(o.length<L.length){const live=fl.map((x,i)=>x==null?-1:i).filter(i=>i>=0),i=live[Math.random()*live.length|0];o.push(fl[i]);fl[i]=n<L.length?L[n++]:null}
+ const last=o.pop();o.push(...mix(o).slice(0,Math.random()*4|0),last);return{L,o,f:F}}
+/* 最後の1枚の場面：n=札の数、t=読む回数。fake は場にない札（空札）が読まれる番 */
+const fin=(n,i)=>n>1&&i>=n-1,fake=(n,t,i)=>fin(n,i)&&i<t-1,left=(n,i)=>n-Math.min(Math.max(i,0),n-1),FT=5.5,FM='最後の1枚！ ちがう札も読まれるよ';
+const finMsg=()=>{$('msg').textContent=FM;later(()=>{if(!$('board').classList.contains('rest'))$('msg').textContent=''},3.2)};
 /* ヒント：7秒でバージョン、12秒から2秒ごとに答えを1文字ずつ */
 const bare=d=>[...d.n.slice(0,d.n.length-d.hs.length)],limit=d=>12000+d.jl*2000+6000;
 function hints(d){const c=bare(d),h=$('hint');
@@ -185,22 +189,25 @@ function begin(cards){
  G={cards:c,redo:!cards,K,order:K.o.map(i=>D[i]),i:-1,me:0,cpu:0,miss:0,first:0,time:0,bad:new Set(),foe:+$('foe').value,key:cards?null:key(),lock:true};
  $('board').innerHTML='';draw(K.L,K.o,K.f,0);
  show('game');scrollTo(0,0);$('msg').textContent='よーい…';$('yomi').innerHTML='';$('yomi').style.backgroundImage='';stat();later(next,1)}
-function stat(){$('score').textContent=(G.foe?`あなた ${G.me} ／ CPU ${G.cpu}`:`取った ${G.me}`)+`　のこり ${G.order.length-Math.max(G.i,0)}`}
+function stat(){$('score').textContent=(G.foe?`あなた ${G.me} ／ CPU ${G.cpu}`:`取った ${G.me}`)+`　のこり ${left(G.K.L.length,G.i)}`}
 function next(){
  clear();
  G.ng=0;G.i++;if(G.i>=G.order.length)return end();
  draw(G.K.L,G.K.o,G.K.f,G.i);const d=G.order[G.i];G.shown=0;G.lock=G.done=false;G.t0=performance.now();stat();$('msg').textContent='';
+ const nL=G.K.L.length,fk=G.fk=fake(nL,G.order.length,G.i),skip=G.skip;G.skip=false;if(skip){G.lock=true;rest(true);$('msg').textContent='1回休み…'}else if(fin(nL,G.i))finMsg();
  yStart(d);
  const step=()=>{yOpen(d,G.shown);if(++G.shown<UN(d))later(step,3/UN(d))};step();
+ if(fk){later(()=>{G.lock=true;rest(false);yFull(d);$('msg').textContent='空札！ 場にない札だった';later(next,1.3)},FT);return}
+ if(skip&&!G.foe){later(()=>take(false,2),FT);return}
  hints(d);if(G.foe)later(()=>take(false),G.foe*(.7+Math.random()*.7))}
 function take(mine,out){
  if(!G||G.lock&&mine)return;G.lock=true;clear();rest(false);const d=G.order[G.i],b=$('board').querySelector(`[data-id="${d.id}"]`);
  yFull(d);
  if(mine){G.done=true;G.me++;const s=(performance.now()-G.t0)/1000;G.time+=s;if(G.shown===1)G.first++;b.classList.add('ok');$('msg').textContent=(G.shown===1?'1文字で取った！ ':'取った！ ')+s.toFixed(1)+'秒'}
- else{G.done=true;G.cpu++;G.bad.add(d.id);b.classList.add('cpu');$('msg').textContent=out?(G.foe?'お手つき2回！ CPUの札に…':'お手つき2回！ 正解は光ってる札'):'CPUが「'+d.n+'」を取った'}
+ else{G.done=true;G.cpu++;G.bad.add(d.id);b.classList.add('cpu');$('msg').textContent=out===2?'1回休みの間に読まれちゃった…':out?(G.foe?'お手つき2回！ CPUの札に…':'お手つき2回！ 正解は光ってる札'):'CPUが「'+d.n+'」を取った'}
  later(next,mine?.9:1.6)}
 $('board').onclick=e=>{const b=e.target.closest('button');if(M?.g)return b&&mtap(b);if(!b||!G||G.lock||b.classList.contains('ng'))return;
- if(+b.dataset.id===G.order[G.i].id)take(true);else{G.miss++;G.bad.add(G.order[G.i].id);b.classList.add('ng');if(++G.ng>1)return take(false,true);const g=G,i=G.i;G.lock=true;rest(true);$('msg').textContent='お手つき！ 2秒お休み';setTimeout(()=>{if(G===g&&g.i===i&&g.ng===1&&!g.done){g.lock=false;rest(false);$('msg').textContent=''}},2000)}};
+ if(+b.dataset.id===G.order[G.i].id)take(true);else{G.miss++;b.classList.add('ng');if(G.fk){G.skip=G.lock=true;rest(true);$('msg').textContent='お手つき！ 次は1回休み';return}G.bad.add(G.order[G.i].id);if(++G.ng>1)return take(false,true);const g=G,i=G.i;G.lock=true;rest(true);$('msg').textContent='お手つき！ 2秒お休み';setTimeout(()=>{if(G===g&&g.i===i&&g.ng===1&&!g.done){g.lock=false;rest(false);$('msg').textContent=''}},2000)}};
 function end(){
  clear();const g=G,avg=g.me?g.time/g.me:0,all=store.get();let rec='';
  if(g.key&&g.me){const o=all[g.key];if(!o||g.me>o.me||g.me===o.me&&avg<o.avg){all[g.key]={me:g.me,avg};store.set(all);rec='自己ベスト！'}}
@@ -252,21 +259,21 @@ function mgame(g){
  if(![...g.o,...g.b].every(i=>Number.isInteger(i)&&D[i])||!(Number.isInteger(g.f)&&g.f>0&&g.f<=g.b.length))return;
  if(M.g?.id!==g.id){M.last=null;M.seen='';mm('');M.g=g;$('board').innerHTML='';draw(g.b,g.o,g.f,Math.max(0,num(g.i)));$('msg').textContent='よーい…';$('yomi').innerHTML='';$('yomi').style.backgroundImage='';mshow();scrollTo(0,0)}
  M.g=g;const s=g.s||{},rank=Object.entries(s).filter(x=>x[0]!==M.me).sort((a,b)=>num(b[1])-num(a[1]))[0];
- $('score').textContent=`あなた ${num(s[M.me])}`+(rank?` ／ ${M.names[rank[0]]||'?'} ${num(rank[1])}`:'')+`　のこり ${g.o.length-Math.max(num(g.i),0)}`;
+ $('score').textContent=`あなた ${num(s[M.me])}`+(rank?` ／ ${M.names[rank[0]]||'?'} ${num(rank[1])}`:'')+`　のこり ${left(g.b.length,num(g.i))}`;
  if(g.i<0)return;const d=D[g.o[g.i]];if(!d)return;const key=g.i+(g.w?'w':'');if(key===M.seen)return;const was=M.seen;M.seen=key;
  if(!g.w){clear();draw(g.b,g.o,g.f,g.i);
-  M.t0=performance.now();M.lock=false;M.ng=0;M.shown=0;$('msg').textContent='';yStart(d);
-  const step=()=>{yOpen(d,M.shown);if(++M.shown<UN(d))later(step,3/UN(d))};step();hints(d)}
+  M.t0=performance.now();M.lock=false;M.ng=0;M.shown=0;$('msg').textContent='';const nL=g.b.length,fk=fake(nL,g.o.length,g.i);if(M.skip===g.id+'/'+g.i){M.lock=true;rest(true);$('msg').textContent='1回休み…';if(!fk)M.r.presence({a:{id:g.id,i:g.i,out:1}}).catch(()=>{})}else if(fin(nL,g.i))finMsg();yStart(d);
+  const step=()=>{yOpen(d,M.shown);if(++M.shown<UN(d))later(step,3/UN(d))};step();if(!fk)hints(d)}
  else{clear();rest(false);M.lock=true;yFull(d);const b=$('board').querySelector(`[data-id="${d.id}"]`);b?.classList.remove('wait');b?.classList.add(g.w.p===M.me?'ok':'cpu');
-  $('msg').textContent=!g.w.p?'だれも取れなかった！':(g.w.p===M.me?'取った！ ':(M.names[g.w.p]||'だれか')+'さんが取った ')+sec(g.w.ms)}}
+  $('msg').textContent=fake(g.b.length,g.o.length,g.i)?'空札！ 場にない札だった':!g.w.p?'だれも取れなかった！':(g.w.p===M.me?'取った！ ':(M.names[g.w.p]||'だれか')+'さんが取った ')+sec(g.w.ms)}}
 function mtap(b){
  const g=M.g;if(M.lock||g.w||g.i<0||b.classList.contains('ng'))return;
  if(+b.dataset.id===g.o[g.i]){M.lock=true;$('msg').textContent='判定中…';M.r.presence({a:{id:g.id,i:g.i,ms:Math.round(performance.now()-M.t0)}}).catch(()=>{})}
- else{b.classList.add('ng');M.lock=true;rest(true);const i=g.i,id=g.id;if(++M.ng>1){$('msg').textContent='お手つき2回！ この札はお休み';M.r.presence({a:{id,i,out:1}}).catch(()=>{});return}$('msg').textContent='お手つき！ 2秒お休み';setTimeout(()=>{if(M?.g?.id===id&&M.g.i===i&&!M.g.w&&M.ng===1){M.lock=false;rest(false);$('msg').textContent=''}},2000)}}
+ else{b.classList.add('ng');M.lock=true;rest(true);const i=g.i,id=g.id;if(fake(g.b.length,g.o.length,i)){M.skip=id+'/'+(i+1);$('msg').textContent='お手つき！ 次は1回休み';return}if(++M.ng>1){$('msg').textContent='お手つき2回！ この札はお休み';M.r.presence({a:{id,i,out:1}}).catch(()=>{});return}$('msg').textContent='お手つき！ 2秒お休み';setTimeout(()=>{if(M?.g?.id===id&&M.g.i===i&&!M.g.w&&M.ng===1){M.lock=false;rest(false);$('msg').textContent=''}},2000)}}
 /* ここから審判（部屋主だけ） */
 const push=()=>{M.r.presence({g:M.h}).catch(()=>{});msync()};
 function mstart(){const c=mix(pool('mr')).map(d=>d.id),caps=M.r.peers().map(p=>p.presence.c).filter(x=>Number.isInteger(x)&&x>=6),K=deck(c,$('mf').value==='auto'?Math.min(cap(),...caps):+$('mf').value);M.h={id:Date.now(),b:K.L,o:K.o,f:K.f,i:-1,w:null,s:{},ph:'play'};M.at=Date.now()+2500;M.gr=0;push();clearInterval(M.tick);M.tick=setInterval(()=>{if(!M)return;const h=M.h,t=Date.now();if(h.ph!=='play')return;
-  if(h.i<0||h.w){if(t<M.at)return;const i=h.i+1;M.h=i>=h.o.length?{...h,ph:'end',b:[],o:[]}:{...h,i,w:null};M.gr=0;M.lim=t+(D[h.o[i]]?limit(D[h.o[i]]):0);push()}
+  if(h.i<0||h.w){if(t<M.at)return;const i=h.i+1;M.h=i>=h.o.length?{...h,ph:'end',b:[],o:[]}:{...h,i,w:null};M.gr=0;M.lim=t+(fake(h.b.length,h.o.length,i)?FT*1000:D[h.o[i]]?limit(D[h.o[i]]):0);push()}
   else if(M.gr&&t>=M.gr)win();else if(!M.gr&&t>=M.lim)give(null,0)},100)}
 const claims=()=>M.r.peers().filter(p=>{const a=p.presence.a;return a&&a.id===M.h.id&&a.i===M.h.i&&Number.isFinite(a.ms)&&a.ms>=0});
 function judge(){if(M.h.ph==='play'&&!M.h.w&&M.h.i>=0&&!M.gr){if(claims().length)M.gr=Date.now()+400;else{const v=M.r.peers().filter(p=>p.kind!=='agent');if(v.length&&v.every(p=>{const a=p.presence.a;return a&&a.out&&a.id===M.h.id&&a.i===M.h.i}))give(null,0)}}}
